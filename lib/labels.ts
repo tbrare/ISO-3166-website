@@ -22,10 +22,11 @@ export const STATUS_LABEL: Record<Status, string> = {
   bevestigd: 'Bevestigd',
 };
 
-export const NORM_TYPES: NormType[] = ['ISO', 'ISO/IEC', 'EN', 'NEN', 'NEN-EN-ISO', 'NPR', 'NTA', 'Codelijst', 'Overig'];
+export const NORM_TYPES: NormType[] = ['ISO', 'ISO/IEC', 'EN', 'CEN/TS', 'NEN', 'NEN-EN-ISO', 'NPR', 'NTA', 'Codelijst', 'Overig'];
 
 /** Uitleg bij typen die niet voor zich spreken */
 export const NORM_TYPE_UITLEG: Partial<Record<NormType, string>> = {
+  'CEN/TS': 'CEN Technical Specification',
   NPR: 'Nederlandse Praktijkrichtlijn',
   NTA: 'Nederlandse Technische Afspraak',
 };
