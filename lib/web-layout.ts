@@ -26,10 +26,6 @@ const STAP = 100;
 const STIP = 17; // 1.4cqw
 const CODE_LETTER = 8.2; // 1.2cqw × ±0.57 (Source Sans 3, vet)
 const CODE_REGEL = 18.7; // 1.2cqw × 1.3
-const SUB_LETTER = 6.6; // 1.05cqw × ±0.52
-const SUB_REGEL = 16.4; // 1.05cqw × 1.3
-export const SUB_MAX_B = 168; // 14cqw
-const SUB_MAX_REGELS = 3;
 const MARGE = 8;
 
 const NIVEAU_VOLGORDE: Record<Niveau, number> = { internationaal: 0, europees: 1, nationaal: 2 };
@@ -84,12 +80,13 @@ export function ondertitel(n: Pick<Norm, 'specificatie' | 'titel'>): string {
   return (n.specificatie && n.specificatie.trim()) || n.titel;
 }
 
+/**
+ * Ruimte die een normlabel inneemt. De ondertitel verschijnt alleen bij aanwijzen of selecteren
+ * (als zwevend label erboven), dus alleen de code telt mee voor het voorkomen van overlap.
+ */
 function labelMaat(n: Norm) {
   const code = n.code.length * CODE_LETTER + 12;
-  const sub = ondertitel(n);
-  const subB = Math.min(sub.length * SUB_LETTER, SUB_MAX_B) + 10;
-  const regels = Math.min(SUB_MAX_REGELS, Math.max(1, Math.ceil((sub.length * SUB_LETTER) / SUB_MAX_B)));
-  return { b: Math.max(code, subB), h: STIP + 4 + CODE_REGEL + 2 + regels * SUB_REGEL + 6, boven: STIP / 2 + 2 };
+  return { b: Math.max(44, code), h: STIP + 4 + CODE_REGEL + 10, boven: STIP / 2 + 2 };
 }
 
 /**
@@ -189,7 +186,13 @@ function spreid(dozen: Doos[]) {
  * gelijke lijnlengte, per domein een waaier van normen, en normen die naar een andere norm
  * verwijzen in het verlengde daarvan. Labels worden daarna zo geschoven dat ze niet overlappen.
  */
-export function berekenWeb(domeinen: Domein[], normen: Norm[], relaties: Relatie[]) {
+/**
+ * uitklap: welke waaiers worden getoond.
+ *   null    = alleen ISO 3166 en de domeinen (startbeeld)
+ *   'alle'  = alle domeinen met hun normen
+ *   <id>    = alleen de waaier van dat domein, met extra ruimte
+ */
+export function berekenWeb(domeinen: Domein[], normen: Norm[], relaties: Relatie[], uitklap: string | null = 'alle') {
   const gesorteerd = [...domeinen].sort((a, b) => a.volgorde - b.volgorde);
   const domeinIds = new Set(gesorteerd.map((d) => d.id));
   const { boomOuder, kopieOuder } = bepaalOuders(normen, relaties, domeinIds);
@@ -286,8 +289,17 @@ export function berekenWeb(domeinen: Domein[], normen: Norm[], relaties: Relatie
       .map((norm) => ({ norm, kopie: false }));
     domeinKnopen.push({ id: d.id, naam: d.naam, punt, aantal: normen.filter((n) => n.hoofddomein_id === d.id).length });
     vasteDozen.push({ id: `#${d.id}`, x: punt.x, y: punt.y, b: DOMEIN_B, h: DOMEIN_H + 10, boven: DOMEIN_H / 2 + 10, vast: true });
-    const bruikbaar = sector * 0.86;
-    plaats(wortels, hoek - bruikbaar / 2, bruikbaar, 0, null, { id: d.id, punt, hoek, afstand, straal: afstand + totRand + RUIMTE_NORM });
+    if (uitklap !== 'alle' && uitklap !== d.id) continue;
+    let bruikbaar = sector * 0.86;
+    let straal = afstand + totRand + RUIMTE_NORM;
+    if (uitklap === d.id) {
+      // Eén uitgeklapt domein: iets bredere waaier (maar binnen de buurdomeinen),
+      // en verder naar buiten zodat elke norm genoeg ruimte op de boog heeft
+      bruikbaar = Math.min(sector * 1.5, Math.PI * 0.9);
+      const bladenTotaal = wortels.reduce((som, k) => som + bladen(k), 0);
+      straal = Math.max(straal, (bladenTotaal * 95) / bruikbaar);
+    }
+    plaats(wortels, hoek - bruikbaar / 2, bruikbaar, 0, null, { id: d.id, punt, hoek, afstand, straal });
   }
 
   // Overlap wegwerken
