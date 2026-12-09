@@ -48,4 +48,9 @@ export const RELATIE_LABEL_OMGEKEERD: Record<RelatieType, string> = {
   vervangt: 'wordt vervangen door',
 };
 
-export const ISO3166_DELEN = ['3166-1 alpha-2', '3166-1 alpha-3', '3166-1 numeriek', '3166-2', '3166-3'];
+export const ISO3166_DELEN = ['3166-1 alpha-2', '3166-1 alpha-3', '3166-1 numeriek', '3166-1', '3166-2', '3166-3'];
+
+/** Weergavenaam in het beheer; '3166-1' betekent: de norm noemt 3166-1 zonder de codevorm te specificeren */
+export const ISO3166_DEEL_LABEL: Record<string, string> = {
+  '3166-1': '3166-1 (niet gespecificeerd)',
+};
