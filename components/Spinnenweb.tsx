@@ -67,6 +67,7 @@ export default function Spinnenweb({
           return (
             <path
               key={t.id}
+              className="tak"
               d={t.d}
               fill="none"
               stroke={NIVEAU_KLEUR[n.niveau]}
@@ -99,6 +100,7 @@ export default function Spinnenweb({
             opacity: domeinActief(d.id) ? 1 : 0.55,
           }}
         >
+          <span className="domein-teken" aria-hidden="true">{uitklap === 'alle' || gefocust === d.id ? '−' : '+'}</span>
           <span className="domein-naam">{d.naam}</span>
           <span className="domein-aantal">{d.aantal}</span>
         </button>
