@@ -1,4 +1,4 @@
-import type { Domein, Niveau, Norm, Relatie } from './types';
+import type { Domein, Norm, Relatie } from './types';
 
 /*
  * Alle maten zijn in eenheden van het web (1200 breed). De labels in het web schalen mee met
@@ -15,9 +15,9 @@ const DOMEIN_H = 64;
 /** Straal van de ISO 3166-cirkel in het midden, inclusief rand. */
 const KERN = 66;
 /** Minimale zichtbare lengte van de lijn tussen de ISO 3166-cirkel en elk domeinlabel. */
-const GAT_MIN = 120;
+const GAT_MIN = 55;
 /** Minimale ruimte tussen twee domeinlabels. */
-const DOMEIN_TUSSENRUIMTE = 18;
+const DOMEIN_TUSSENRUIMTE = 12;
 /** Ruimte tussen de buitenrand van een domeinlabel en de eerste normen, en de stap per volgende ring. */
 const RUIMTE_NORM = 90;
 const STAP = 100;
@@ -27,8 +27,6 @@ const STIP = 17; // 1.4cqw
 const CODE_LETTER = 8.2; // 1.2cqw × ±0.57 (Source Sans 3, vet)
 const CODE_REGEL = 18.7; // 1.2cqw × 1.3
 const MARGE = 8;
-
-const NIVEAU_VOLGORDE: Record<Niveau, number> = { internationaal: 0, europees: 1, nationaal: 2 };
 
 export interface Punt {
   x: number;
@@ -198,8 +196,19 @@ export function berekenWeb(domeinen: Domein[], normen: Norm[], relaties: Relatie
   const { boomOuder, kopieOuder } = bepaalOuders(normen, relaties, domeinIds);
   const perId = new Map(normen.map((n) => [n.id, n]));
 
-  const sorteer = (a: Norm, b: Norm) =>
-    NIVEAU_VOLGORDE[a.niveau] - NIVEAU_VOLGORDE[b.niveau] || a.code.localeCompare(b.code);
+  // Volgorde op normnummer: laagste eerst (ISO 639 vóór ISO 3166 vóór ISO 9362; 7816-6 vóór 7816-11)
+  const nummers = (code: string) => (code.match(/\d+/g) ?? []).map(Number);
+  const sorteer = (a: Norm, b: Norm) => {
+    const x = nummers(a.code);
+    const y = nummers(b.code);
+    if (x.length === 0 && y.length > 0) return 1;
+    if (y.length === 0 && x.length > 0) return -1;
+    for (let i = 0; i < Math.max(x.length, y.length); i++) {
+      const v = (x[i] ?? -1) - (y[i] ?? -1);
+      if (v !== 0) return v;
+    }
+    return a.code.localeCompare(b.code, 'nl', { numeric: true });
+  };
 
   // Kinderen per norm: eerst echte vervolgnormen, daarna verwijzingen uit andere domeinen
   interface Kind {
@@ -215,7 +224,7 @@ export function berekenWeb(domeinen: Domein[], normen: Norm[], relaties: Relatie
     const k = kopieOuder.get(n.id);
     if (k) voegToe(k, n, true);
   }
-  for (const lijst of kinderen.values()) lijst.sort((a, b) => Number(a.kopie) - Number(b.kopie) || sorteer(a.norm, b.norm));
+  for (const lijst of kinderen.values()) lijst.sort((a, b) => sorteer(a.norm, b.norm));
 
   const bladen = (kind: Kind): number => {
     if (kind.kopie) return 1;
@@ -229,6 +238,8 @@ export function berekenWeb(domeinen: Domein[], normen: Norm[], relaties: Relatie
     hoek: number;
     afstand: number;
     straal: number;
+    /** Waaier tegen de klok in vullen, zodat de nummers op het scherm van links naar rechts (of boven naar onder) oplopen */
+    omgekeerd: boolean;
   }
 
   const domeinKnopen: DomeinKnoop[] = [];
@@ -243,7 +254,7 @@ export function berekenWeb(domeinen: Domein[], normen: Norm[], relaties: Relatie
     const totaal = groep.reduce((som, k) => som + bladen(k), 0) || 1;
     let a = start;
     const basis = domein.straal + diepte * STAP;
-    for (const kind of groep) {
+    for (const kind of domein.omgekeerd ? [...groep].reverse() : groep) {
       const w = (breedte * bladen(kind)) / totaal;
       const p = opStraal(a + w / 2, basis);
       const sleutel = kind.kopie ? `${kind.norm.id}@${ouderSleutel}` : kind.norm.id;
@@ -256,10 +267,36 @@ export function berekenWeb(domeinen: Domein[], normen: Norm[], relaties: Relatie
 
   const vasteDozen: Doos[] = [{ id: '#midden', x: CX, y: CY, b: 2 * KERN, h: 2 * KERN, boven: KERN, vast: true }];
 
-  // Domeinposities: gelijke hoek en gelijke lijnlengte. De lijnlengte groeit tot geen enkel label een ander raakt.
-  const domeinGeometrie = (gat: number) =>
+  // Domeinposities: gelijke lijnlengte tussen ISO 3166 en elk domeinlabel, zo kort mogelijk.
+  // Twee verdelingen worden geprobeerd: gelijke hoeken, of verdeeld langs een rechthoek
+  // (meer domeinen op de zijkanten, waar labels onder elkaar passen). De kortste lijn wint.
+  const SX = DOMEIN_B + DOMEIN_TUSSENRUIMTE;
+  const SY = DOMEIN_H + DOMEIN_TUSSENRUIMTE;
+  const hoekenGelijk = () => zichtbareDomeinen.map((_, i) => -Math.PI / 2 + i * sector);
+  const hoekenRechthoek = (gat: number) => {
+    const W = (KERN + gat + DOMEIN_B / 2) / SX;
+    const H = (KERN + gat + DOMEIN_H / 2) / SY;
+    const L = 4 * (W + H);
+    const punt = (t0: number): [number, number] => {
+      let t = ((t0 % L) + L) % L;
+      if (t < W) return [t, -H];
+      t -= W;
+      if (t < 2 * H) return [W, -H + t];
+      t -= 2 * H;
+      if (t < 2 * W) return [W - t, H];
+      t -= 2 * W;
+      if (t < 2 * H) return [-W, H - t];
+      t -= 2 * H;
+      return [-W + t, -H];
+    };
+    return zichtbareDomeinen.map((_, i) => {
+      const [x, y] = punt((i * L) / aantal);
+      return Math.atan2(y * SY, x * SX);
+    });
+  };
+  const domeinGeometrie = (gat: number, hoeken: number[]) =>
     zichtbareDomeinen.map((d, i) => {
-      const hoek = -Math.PI / 2 + i * sector;
+      const hoek = hoeken[i];
       const c = Math.abs(Math.cos(hoek));
       const s = Math.abs(Math.sin(hoek));
       const totRand = Math.min(c > 1e-6 ? DOMEIN_B / 2 / c : Infinity, s > 1e-6 ? DOMEIN_H / 2 / s : Infinity);
@@ -268,39 +305,58 @@ export function berekenWeb(domeinen: Domein[], normen: Norm[], relaties: Relatie
     });
   const raken = (g: ReturnType<typeof domeinGeometrie>) =>
     g.some((a, i) =>
-      g.some(
-        (b, j) =>
-          j > i &&
-          Math.abs(a.punt.x - b.punt.x) < DOMEIN_B + DOMEIN_TUSSENRUIMTE &&
-          Math.abs(a.punt.y - b.punt.y) < DOMEIN_H + DOMEIN_TUSSENRUIMTE
-      )
+      g.some((b, j) => j > i && Math.abs(a.punt.x - b.punt.x) < SX && Math.abs(a.punt.y - b.punt.y) < SY)
     );
   let gat = GAT_MIN;
-  let geometrie = domeinGeometrie(gat);
-  while (raken(geometrie) && gat < 800) {
+  let geometrie = domeinGeometrie(gat, hoekenGelijk());
+  while (gat < 800) {
+    const recht = domeinGeometrie(gat, hoekenRechthoek(gat));
+    if (!raken(recht)) {
+      geometrie = recht;
+      break;
+    }
+    const gelijk = domeinGeometrie(gat, hoekenGelijk());
+    if (!raken(gelijk)) {
+      geometrie = gelijk;
+      break;
+    }
     gat += 5;
-    geometrie = domeinGeometrie(gat);
   }
 
-  for (const { d, hoek, totRand, afstand, punt } of geometrie) {
+  // Ruimte per domein voor zijn waaier: tot halverwege de buurdomeinen
+  const tweePi = 2 * Math.PI;
+  const verschil = (a: number, b: number) => ((b - a) % tweePi + tweePi) % tweePi;
+  const ruimte = geometrie.map((g, i) => {
+    if (geometrie.length === 1) return { voor: Math.PI * 0.45, na: Math.PI * 0.45 };
+    const vorige = geometrie[(i - 1 + geometrie.length) % geometrie.length].hoek;
+    const volgende = geometrie[(i + 1) % geometrie.length].hoek;
+    return { voor: verschil(vorige, g.hoek) / 2, na: verschil(g.hoek, volgende) / 2 };
+  });
+
+  geometrie.forEach(({ d, hoek, totRand, afstand, punt }, index) => {
     const wortels = normen
       .filter((n) => n.hoofddomein_id === d.id && !boomOuder.has(n.id))
       .sort(sorteer)
       .map((norm) => ({ norm, kopie: false }));
     domeinKnopen.push({ id: d.id, naam: d.naam, punt, aantal: normen.filter((n) => n.hoofddomein_id === d.id).length });
     vasteDozen.push({ id: `#${d.id}`, x: punt.x, y: punt.y, b: DOMEIN_B, h: DOMEIN_H + 10, boven: DOMEIN_H / 2 + 10, vast: true });
-    if (uitklap !== 'alle' && uitklap !== d.id) continue;
-    let bruikbaar = sector * 0.86;
+    if (uitklap !== 'alle' && uitklap !== d.id) return;
+    // Waaier binnen de eigen ruimte; één uitgeklapt domein krijgt meer (maar blijft binnen de buren)
+    const factor = uitklap === d.id ? 1.4 : 0.86;
+    const voor = Math.min(ruimte[index].voor * factor, Math.PI * 0.45);
+    const na = Math.min(ruimte[index].na * factor, Math.PI * 0.45);
+    const bruikbaar = voor + na;
     let straal = afstand + totRand + RUIMTE_NORM;
     if (uitklap === d.id) {
-      // Eén uitgeklapt domein: iets bredere waaier (maar binnen de buurdomeinen),
-      // en verder naar buiten zodat elke norm genoeg ruimte op de boog heeft
-      bruikbaar = Math.min(sector * 1.5, Math.PI * 0.9);
+      // Verder naar buiten zodat elke norm genoeg ruimte op de boog heeft
       const bladenTotaal = wortels.reduce((som, k) => som + bladen(k), 0);
       straal = Math.max(straal, (bladenTotaal * 95) / bruikbaar);
     }
-    plaats(wortels, hoek - bruikbaar / 2, bruikbaar, 0, null, { id: d.id, punt, hoek, afstand, straal });
-  }
+    // Richting op het scherm: bovenaan/onderaan van links naar rechts, aan de zijkanten van boven naar onder
+    const s = Math.sin(hoek);
+    const richting = Math.abs(s) > 0.3 ? -s : Math.cos(hoek);
+    plaats(wortels, hoek - voor, bruikbaar, 0, null, { id: d.id, punt, hoek, afstand, straal, omgekeerd: richting < 0 });
+  });
 
   // Overlap wegwerken
   const normDozen: Doos[] = knopen.map((k) => ({ id: k.sleutel, x: k.x, y: k.y, vast: false, ...labelMaat(perId.get(k.normId)!) }));
