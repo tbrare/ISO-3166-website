@@ -39,9 +39,12 @@ export const TEKSTEN = {
     formeleNormen: 'Formele normen',
     informeel: 'Informeel',
     kaartUitleg:
-      'Vanuit ISO 3166 vertakt de kaart naar de toepassingsdomeinen, en vanuit elk domein naar de normen die er gebruik van maken. Klik op een domein om alleen die waaier te tonen, of op een norm voor details. Een norm die naar een andere norm verwijst, ligt in het verlengde daarvan.',
-    alleenDomein: 'Alleen domein',
-    toonAlleDomeinen: 'Toon alle domeinen',
+      'Vanuit ISO 3166 vertakt de kaart naar de toepassingsdomeinen. Klik op een domein om de normen te zien die ISO 3166 in dat domein gebruiken, en klik op een norm voor details. Een norm die naar een andere norm verwijst, ligt in het verlengde daarvan.',
+    alleenDomein: 'Uitgeklapt:',
+    toonAlleDomeinen: 'Alle domeinen uitklappen',
+    allesInklappen: 'Alles inklappen',
+    sluiten: 'Sluiten',
+    detailLabel: 'Details van de norm',
     legFormeel: 'Formele norm',
     legInformeel: 'Informeel (NPR, NTA, codelijst, standaard)',
     legLijn: 'Lijn tussen normen: de buitenste norm verwijst naar of bouwt voort op de binnenste',
@@ -51,7 +54,7 @@ export const TEKSTEN = {
     kaartAria:
       'Netwerkkaart: ISO 3166 in het midden, daaromheen de domeinen, per domein de normen die ISO 3166 gebruiken, en normen die daarop voortbouwen in het verlengde',
     domeinAria: (naam: string, aantal: number, actief: boolean) =>
-      `Domein ${naam}, ${aantal} normen. ${actief ? 'Klik om alle domeinen te tonen.' : 'Klik om alleen dit domein te tonen.'}`,
+      `Domein ${naam}, ${aantal} normen. ${actief ? 'Klik om in te klappen.' : 'Klik om de normen te tonen.'}`,
     kopieAria: ' (verwijzing; hoofddomein elders)',
     landencodes: 'landencodes',
 
@@ -126,9 +129,12 @@ export const TEKSTEN = {
     formeleNormen: 'Formal standards',
     informeel: 'Informal',
     kaartUitleg:
-      'From ISO 3166 the map branches out to the application domains, and from each domain to the standards that use it. Click a domain to show only that branch, or a standard for details. A standard that refers to another standard sits in line with it.',
-    alleenDomein: 'Only domain',
-    toonAlleDomeinen: 'Show all domains',
+      'From ISO 3166 the map branches out to the application domains. Click a domain to see the standards that use ISO 3166 in that domain, and click a standard for details. A standard that refers to another standard sits in line with it.',
+    alleenDomein: 'Expanded:',
+    toonAlleDomeinen: 'Expand all domains',
+    allesInklappen: 'Collapse all',
+    sluiten: 'Close',
+    detailLabel: 'Standard details',
     legFormeel: 'Formal standard',
     legInformeel: 'Informal (NPR, NTA, code list, standard)',
     legLijn: 'Line between standards: the outer standard refers to or builds on the inner one',
@@ -138,7 +144,7 @@ export const TEKSTEN = {
     kaartAria:
       'Network map: ISO 3166 in the centre, the domains around it, the standards that use ISO 3166 per domain, and standards that build on them further out',
     domeinAria: (naam: string, aantal: number, actief: boolean) =>
-      `Domain ${naam}, ${aantal} standards. ${actief ? 'Click to show all domains.' : 'Click to show only this domain.'}`,
+      `Domain ${naam}, ${aantal} standards. ${actief ? 'Click to collapse.' : 'Click to show the standards.'}`,
     kopieAria: ' (reference; main domain elsewhere)',
     landencodes: 'country codes',
 
