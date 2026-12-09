@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Spinnenweb from './Spinnenweb';
+import DelenOverzicht from './DelenOverzicht';
+import { delenVan, type DeelId } from '@/lib/iso3166-delen';
 import { NIVEAU_KLEUR } from '@/lib/labels';
 import { TEKSTEN, type Taal } from '@/lib/i18n';
 import { volledigeTitel, type Domein, type Niveau, type Norm, type Relatie } from '@/lib/types';
@@ -29,8 +31,11 @@ export default function RegisterWeergave({ domeinen, normen, relaties, taal }: P
   const domeinNaam = useMemo(() => Object.fromEntries(domeinen.map((d) => [d.id, d.naam])), [domeinen]);
   const perId = useMemo(() => Object.fromEntries(normen.map((n) => [n.id, n])), [normen]);
 
-  const zichtbaar = (n: Norm) =>
+  const [gekozenDeel, setGekozenDeel] = useState<DeelId | null>(null);
+  const binnenFilters = (n: Norm) =>
     (niveau === 'alle' || n.niveau === niveau) && (soort === 'alle' || (soort === 'formeel') === n.formeel);
+  // Op de kaart: wat buiten de filters of buiten het gekozen deel van ISO 3166 valt, wordt grijs
+  const zichtbaar = (n: Norm) => binnenFilters(n) && (gekozenDeel === null || delenVan(n).includes(gekozenDeel));
 
 
   const domeinenVan = (n: Norm) =>
@@ -159,6 +164,16 @@ export default function RegisterWeergave({ domeinen, normen, relaties, taal }: P
             <span><b className="mono" style={{ fontSize: 11, outline: '1px dashed #8A94A3', outlineOffset: 1, padding: '0 4px' }}>CODE</b>{t.legKopie}</span>
           </div>
         </div>
+
+        <DelenOverzicht
+          normen={normen.filter((n) => binnenFilters(n) && (gefocust === null || n.hoofddomein_id === gefocust))}
+          alleNormen={normen.filter(binnenFilters)}
+          domeinen={domeinen}
+          gekozen={gekozenDeel}
+          onKies={setGekozenDeel}
+          onKiesNorm={kiesEnToon}
+          teksten={t}
+        />
 
         {huidig && (
           <aside id="detail" ref={ladeRef} tabIndex={-1} className="kaart detail-lade" aria-label={t.detailLabel}>
