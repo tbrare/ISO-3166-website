@@ -116,15 +116,17 @@ export default function Spinnenweb({
           <button
             key={k.sleutel}
             type="button"
-            className={k.kopie ? 'knoop kopie' : 'knoop'}
+            className={['knoop', k.kopie ? 'kopie' : '', k.rij ? `rij ${k.rij}` : ''].filter(Boolean).join(' ')}
             aria-pressed={gekozen}
             aria-label={`${n.code} – ${n.titel}${k.kopie ? t.kopieAria : ''}`}
             onClick={() => onKies(n.id)}
             style={{ left: pct(k.x, WEB_B), top: pct(k.y, hoogte), opacity: normActief(n) ? 1 : 0.15 }}
           >
             <span className={klassen} style={{ borderColor: kleur, background: gekozen ? kleur : '#fff' }} />
-            <span className="knoop-label">{n.code}</span>
-            <span className="knoop-sub">{ondertitel(n)}</span>
+            <span className="knoop-tekst">
+              <span className="knoop-label">{n.code}</span>
+              <span className="knoop-sub">{ondertitel(n)}</span>
+            </span>
           </button>
         );
       })}
