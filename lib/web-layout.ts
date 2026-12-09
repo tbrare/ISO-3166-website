@@ -22,9 +22,9 @@ const DOMEIN_TUSSENRUIMTE = 12;
 const RUIMTE_NORM = 90;
 const STAP = 100;
 /** Lijstweergave: afstand tot de verzamellijn, inspringing per niveau en rijhoogte */
-const LIJST_BUS = 26;
-const LIJST_INSPRING = 26;
-const LIJST_RIJ = 34;
+const LIJST_BUS = 48;
+const LIJST_INSPRING = 40;
+const LIJST_RIJ = 56;
 
 /** Maten van een normlabel (moeten overeenkomen met globals.css). */
 const STIP = 17; // 1.4cqw
