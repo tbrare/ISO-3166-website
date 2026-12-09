@@ -11,10 +11,11 @@ interface Props {
   normen: Norm[];
   relaties: Relatie[];
   geselecteerd: string | null;
-  actiefDomein: string | null;
+  /** null = alleen domeinen, 'alle' = alles uitgeklapt, anders het id van het uitgeklapte domein */
+  uitklap: string | null;
   zichtbaar: (n: Norm) => boolean;
   onKies: (id: string) => void;
-  onKiesDomein: (id: string | null) => void;
+  onKiesDomein: (id: string) => void;
   teksten: Teksten;
 }
 
@@ -25,26 +26,22 @@ export default function Spinnenweb({
   normen,
   relaties,
   geselecteerd,
-  actiefDomein,
+  uitklap,
   zichtbaar,
   onKies,
   onKiesDomein,
   teksten: t,
 }: Props) {
   const { domeinKnopen, knopen, takken, hoogte, midden } = useMemo(
-    () => berekenWeb(domeinen, normen, relaties),
-    [domeinen, normen, relaties]
+    () => berekenWeb(domeinen, normen, relaties, uitklap),
+    [domeinen, normen, relaties, uitklap]
   );
   const perId = useMemo(() => Object.fromEntries(normen.map((n) => [n.id, n])), [normen]);
 
-  const domeinActief = (id: string) => actiefDomein === null || actiefDomein === id;
-  const normActief = (n: Norm, takDomein?: string) =>
-    zichtbaar(n) &&
-    (actiefDomein === null ||
-      takDomein === actiefDomein ||
-      n.hoofddomein_id === actiefDomein ||
-      n.extra_domein_ids.includes(actiefDomein));
-  const takDomeinVan = useMemo(() => new Map(knopen.map((k) => [k.sleutel, k.takDomein])), [knopen]);
+  const gefocust = uitklap !== null && uitklap !== 'alle' ? uitklap : null;
+  // In de focusweergave treden de andere domeinen terug
+  const domeinActief = (id: string) => gefocust === null || gefocust === id;
+  const normActief = (n: Norm) => zichtbaar(n);
 
   return (
     <div className="web" style={{ aspectRatio: `${WEB_B} / ${Math.round(hoogte)}` }}>
@@ -75,7 +72,7 @@ export default function Spinnenweb({
               stroke={NIVEAU_KLEUR[n.niveau]}
               strokeWidth={t.soort === 'domein' ? 1.8 : 2.2}
               strokeDasharray={n.gebruikt_iso3166 ? undefined : '6 5'}
-              opacity={normActief(n, takDomeinVan.get(t.sleutel)) ? (t.kopie ? 0.6 : 1) : 0.12}
+              opacity={normActief(n) ? (t.kopie ? 0.6 : 1) : 0.12}
             />
           );
         })}
@@ -90,15 +87,16 @@ export default function Spinnenweb({
         <button
           key={d.id}
           type="button"
-          className="domein-knoop"
-          aria-pressed={actiefDomein === d.id}
-          aria-label={t.domeinAria(d.naam, d.aantal, actiefDomein === d.id)}
-          onClick={() => onKiesDomein(actiefDomein === d.id ? null : d.id)}
+          className={gefocust !== null && gefocust !== d.id ? 'domein-knoop terug' : 'domein-knoop'}
+          aria-pressed={gefocust === d.id}
+          aria-expanded={uitklap === 'alle' || gefocust === d.id}
+          aria-label={t.domeinAria(d.naam, d.aantal, gefocust === d.id)}
+          onClick={() => onKiesDomein(d.id)}
           style={{
             left: pct(d.punt.x, WEB_B),
             top: pct(d.punt.y, hoogte),
             width: pct(DOMEIN_B, WEB_B),
-            opacity: domeinActief(d.id) ? 1 : 0.35,
+            opacity: domeinActief(d.id) ? 1 : 0.55,
           }}
         >
           <span className="domein-naam">{d.naam}</span>
@@ -120,7 +118,7 @@ export default function Spinnenweb({
             aria-pressed={gekozen}
             aria-label={`${n.code} – ${n.titel}${k.kopie ? t.kopieAria : ''}`}
             onClick={() => onKies(n.id)}
-            style={{ left: pct(k.x, WEB_B), top: pct(k.y, hoogte), opacity: normActief(n, k.takDomein) ? 1 : 0.15 }}
+            style={{ left: pct(k.x, WEB_B), top: pct(k.y, hoogte), opacity: normActief(n) ? 1 : 0.15 }}
           >
             <span className={klassen} style={{ borderColor: kleur, background: gekozen ? kleur : '#fff' }} />
             <span className="knoop-label">{n.code}</span>
