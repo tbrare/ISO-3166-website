@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Spinnenweb from './Spinnenweb';
 import { NIVEAU_KLEUR } from '@/lib/labels';
 import { TEKSTEN, type Taal } from '@/lib/i18n';
@@ -18,10 +18,13 @@ interface Props {
 
 export default function RegisterWeergave({ domeinen, normen, relaties, taal }: Props) {
   const t = TEKSTEN[taal];
-  const [geselecteerd, setGeselecteerd] = useState<string | null>(normen[0]?.id ?? null);
+  // Startbeeld: geen norm geselecteerd, alle domeinen ingeklapt
+  const [geselecteerd, setGeselecteerd] = useState<string | null>(null);
   const [niveau, setNiveau] = useState<NiveauFilter>('alle');
   const [soort, setSoort] = useState<SoortFilter>('alle');
-  const [actiefDomein, setActiefDomein] = useState<string | null>(null);
+  /** null = alleen domeinen, 'alle' = alles uitgeklapt, anders het id van het uitgeklapte domein */
+  const [uitklap, setUitklap] = useState<string | null>(null);
+  const ladeRef = useRef<HTMLElement>(null);
 
   const domeinNaam = useMemo(() => Object.fromEntries(domeinen.map((d) => [d.id, d.naam])), [domeinen]);
   const perId = useMemo(() => Object.fromEntries(normen.map((n) => [n.id, n])), [normen]);
@@ -29,8 +32,6 @@ export default function RegisterWeergave({ domeinen, normen, relaties, taal }: P
   const zichtbaar = (n: Norm) =>
     (niveau === 'alle' || n.niveau === niveau) && (soort === 'alle' || (soort === 'formeel') === n.formeel);
 
-  const inDomein = (n: Norm) =>
-    actiefDomein === null || n.hoofddomein_id === actiefDomein || n.extra_domein_ids.includes(actiefDomein);
 
   const domeinenVan = (n: Norm) =>
     [n.hoofddomein_id, ...n.extra_domein_ids]
@@ -52,6 +53,29 @@ export default function RegisterWeergave({ domeinen, normen, relaties, taal }: P
     : [];
 
   const kies = (id: string) => setGeselecteerd(id);
+  // Vanuit het detailpaneel naar een andere norm: klap zo nodig het domein van die norm uit
+  const kiesEnToon = (id: string) => {
+    setGeselecteerd(id);
+    const doel = perId[id];
+    if (uitklap !== 'alle' && doel?.hoofddomein_id && doel.hoofddomein_id !== uitklap) setUitklap(doel.hoofddomein_id);
+  };
+  const kiesDomein = (id: string) => setUitklap((huidigeStand) => (huidigeStand === id ? null : id));
+  const sluit = () => setGeselecteerd(null);
+  const gefocust = uitklap !== null && uitklap !== 'alle' ? uitklap : null;
+
+  // Paneel: focus erheen bij openen, Escape sluit
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    const open = geselecteerd !== null;
+    if (open && !wasOpen.current) ladeRef.current?.focus();
+    wasOpen.current = open;
+    if (!open) return;
+    const toets = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setGeselecteerd(null);
+    };
+    window.addEventListener('keydown', toets);
+    return () => window.removeEventListener('keydown', toets);
+  }, [geselecteerd]);
 
   return (
     <>
@@ -61,10 +85,22 @@ export default function RegisterWeergave({ domeinen, normen, relaties, taal }: P
         <p className="lead">{t.intro}</p>
       </section>
 
-      <section id="web" className="sectie web-rij">
+      <section id="web" className={huidig ? 'sectie web-rij lade-open' : 'sectie web-rij'}>
         <div className="kaart web-kaart">
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
             <h2 style={{ margin: 0, fontSize: 22 }}>{t.kaartTitel}</h2>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              {uitklap !== 'alle' && (
+                <button type="button" className="knop klein" style={{ minHeight: 44 }} onClick={() => setUitklap('alle')}>
+                  {t.toonAlleDomeinen}
+                </button>
+              )}
+              {uitklap !== null && (
+                <button type="button" className="knop klein" style={{ minHeight: 44 }} onClick={() => setUitklap(null)}>
+                  {t.allesInklappen}
+                </button>
+              )}
+            </div>
           </div>
           <div className="filters">
             <div className="chipgroep" role="group" aria-label={t.filterNiveau}>
@@ -88,18 +124,18 @@ export default function RegisterWeergave({ domeinen, normen, relaties, taal }: P
             normen={normen}
             relaties={relaties}
             geselecteerd={geselecteerd}
-            actiefDomein={actiefDomein}
-            onKiesDomein={setActiefDomein}
+            uitklap={uitklap}
+            onKiesDomein={kiesDomein}
             zichtbaar={zichtbaar}
             onKies={kies}
             teksten={t}
           />
-          {actiefDomein && (
+          {gefocust && (
             <p style={{ margin: '8px 0 0', fontSize: 14 }}>
-              {t.alleenDomein} <b>{domeinNaam[actiefDomein]}</b>.{' '}
-              <button type="button" className="knop klein" onClick={() => setActiefDomein(null)}>{t.toonAlleDomeinen}</button>
+              {t.alleenDomein} <b>{domeinNaam[gefocust]}</b>
             </p>
           )}
+          {normen.length === 0 && <p>{t.geenNormen}</p>}
           <div className="legenda">
             <span><i style={{ background: NIVEAU_KLEUR.internationaal }} />{t.niveau.internationaal}</span>
             <span><i style={{ background: NIVEAU_KLEUR.europees }} />{t.niveau.europees}</span>
@@ -112,9 +148,13 @@ export default function RegisterWeergave({ domeinen, normen, relaties, taal }: P
           </div>
         </div>
 
-        <aside id="detail" className="kaart detail" aria-live="polite">
-          {huidig ? (
-            <>
+        {huidig && (
+          <aside id="detail" ref={ladeRef} tabIndex={-1} className="kaart detail-lade" aria-label={t.detailLabel}>
+            <button type="button" className="lade-sluit" onClick={sluit} aria-label={t.sluiten}>
+              <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <path d="M4 4 L14 14 M14 4 L4 14" />
+              </svg>
+            </button>
               <div className="labels">
                 <span className="label" style={{ background: NIVEAU_KLEUR[huidig.niveau], color: '#fff' }}>{t.niveau[huidig.niveau]}</span>
                 <span className="label">{huidig.formeel ? t.formeleNorm : t.informeel}</span>
@@ -147,7 +187,7 @@ export default function RegisterWeergave({ domeinen, normen, relaties, taal }: P
                         {huidigeRelaties.map(({ r, uit, ander }) => (
                           <li key={r.id}>
                             <span style={{ color: 'var(--paars)' }}>{uit ? t.relatie[r.type] : t.relatieOmgekeerd[r.type]}</span>
-                            <button type="button" className="relatie-knop" onClick={() => kies(ander.id)}>{ander.code}</button>
+                            <button type="button" className="relatie-knop" onClick={() => kiesEnToon(ander.id)}>{ander.code}</button>
                           </li>
                         ))}
                       </ul>
@@ -180,11 +220,8 @@ export default function RegisterWeergave({ domeinen, normen, relaties, taal }: P
                   )}
                 </dl>
               </details>
-            </>
-          ) : (
-            <p>{t.geenNormen}</p>
-          )}
-        </aside>
+          </aside>
+        )}
       </section>
 
     </>
