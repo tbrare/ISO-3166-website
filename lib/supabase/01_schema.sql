@@ -1,235 +1,162 @@
-import type { Niveau, NormType, RelatieType } from './types';
-import type { DeelId } from './iso3166-delen';
+-- =========================================================
+-- iso3166.nl — databaseschema
+-- Uitvoeren in Supabase → SQL Editor → New query → Run
+-- =========================================================
 
-export type Taal = 'nl' | 'en';
-export const TALEN: Taal[] = ['nl', 'en'];
-export const TAAL_COOKIE = 'taal';
+create extension if not exists pgcrypto;
 
-export const isTaal = (v: unknown): v is Taal => v === 'nl' || v === 'en';
+-- ---------- Domeinen (de draden van het spinnenweb) ----------
+create table if not exists public.domeinen (
+  id           uuid primary key default gen_random_uuid(),
+  naam         text not null unique,
+  omschrijving text,
+  volgorde     integer not null default 0,
+  naam_en      text,
+  omschrijving_en text,
+  created_at   timestamptz not null default now()
+);
 
-/** Alle vaste teksten van de publieke site, per taal. */
-export const TEKSTEN = {
-  nl: {
-    siteNaam: 'ISO 3166 Landencodes',
-    menuKaart: 'Netwerkkaart',
-    menuOver: 'Over ISO 3166',
-    hoofdmenu: 'Hoofdmenu',
-    taalKeuze: 'Taal',
-    beheer: 'Beheer',
-    openData: 'Open data',
+-- ---------- Normen en codelijsten ----------
+create table if not exists public.normen (
+  id                 uuid primary key default gen_random_uuid(),
+  code               text not null unique,
+  titel              text not null,
+  specificatie       text,
+  afkorting          text,
+  jaar               integer check (jaar between 1900 and 2100),
+  niveau             text not null check (niveau in ('internationaal', 'europees', 'nationaal')),
+  type               text not null check (type in ('ISO', 'ISO/IEC', 'EN', 'CEN/TS', 'NEN', 'NEN-EN-ISO', 'NPR', 'NTA', 'Codelijst', 'Overig')),
+  formeel            boolean generated always as (type in ('ISO', 'ISO/IEC', 'EN', 'CEN/TS', 'NEN', 'NEN-EN-ISO')) stored,
+  hoofddomein_id     uuid references public.domeinen(id) on delete restrict,
+  organisaties       text[] not null default '{}',
+  toepassing         text not null,
+  beleidsrelevantie  text,
+  gebruikt_iso3166   boolean not null default true,
+  iso3166_delen      text[] not null default '{}',
+  element            text,
+  afwijkingen        text,
+  iso3166_editie     text,
+  bron               text,
+  titel_en           text,
+  specificatie_en    text,
+  toepassing_en      text,
+  beleidsrelevantie_en text,
+  status             text not null default 'concept' check (status in ('concept', 'te_verifieren', 'bevestigd')),
+  created_at         timestamptz not null default now(),
+  updated_at         timestamptz not null default now()
+);
 
-    metaTitel: 'ISO 3166 Landencodes – Waar wordt ISO 3166 gebruikt?',
-    metaOmschrijving:
-      'Register van internationale, Europese en Nederlandse normen en codelijsten die de landencodes van ISO 3166 gebruiken.',
-    laadFout: 'De gegevens konden niet worden geladen:',
+-- Aanvullende domeinen (een norm kan ook in andere domeinen vallen)
+create table if not exists public.norm_domeinen (
+  norm_id   uuid not null references public.normen(id) on delete cascade,
+  domein_id uuid not null references public.domeinen(id) on delete restrict,
+  primary key (norm_id, domein_id)
+);
 
-    bovenregel: 'ISO 3166 · landencodes in de praktijk',
-    kop: 'Waar wordt ISO 3166 gebruikt?',
-    intro:
-      'Landencodes lijken een detail, maar betalingsverkeer, reisdocumenten, e-facturatie en basisregistraties zijn ervan afhankelijk. Dit register laat zien welke normen en codelijsten ISO 3166 gebruiken, welke organisaties ermee werken en hoe die normen naar elkaar verwijzen.',
-    cijferNormen: 'normen en codelijsten',
-    cijferOrganisaties: 'organisaties',
-    cijferRelaties: 'directe relaties tussen normen',
-    cijferDomeinen: 'toepassingsdomeinen',
+-- Directe relaties tussen normen
+create table if not exists public.relaties (
+  id            uuid primary key default gen_random_uuid(),
+  van_norm_id   uuid not null references public.normen(id) on delete cascade,
+  naar_norm_id  uuid not null references public.normen(id) on delete cascade,
+  type          text not null check (type in ('verwijst_naar', 'neemt_over', 'gebaseerd_op', 'vervangt')),
+  status        text not null default 'te_verifieren' check (status in ('concept', 'te_verifieren', 'bevestigd')),
+  created_at    timestamptz not null default now(),
+  check (van_norm_id <> naar_norm_id),
+  unique (van_norm_id, naar_norm_id, type)
+);
 
-    kaartTitel: 'Netwerkkaart',
-    filterNiveau: 'Filter op niveau',
-    filterSoort: 'Filter op soort',
-    alleNiveaus: 'Alle niveaus',
-    alleSoorten: 'Alle soorten',
-    formeleNormen: 'Formele normen',
-    informeel: 'Informeel',
-    kaartUitleg:
-      'Vanuit ISO 3166 vertakt de kaart naar de toepassingsdomeinen. Klik op een domein om de normen te zien die ISO 3166 in dat domein gebruiken, en klik op een norm voor details. Een norm die naar een andere norm verwijst, ligt in het verlengde daarvan.',
-    alleenDomein: 'Uitgeklapt domein:',
-    toonAlleDomeinen: 'Alle domeinen uitklappen',
-    allesInklappen: 'Alles inklappen',
-    weergave: 'Weergave van de kaart',
-    delenKop: 'Welke delen van ISO 3166 worden gebruikt?',
-    delenSub: (n: number) => `${n} normen · een norm kan meerdere delen gebruiken`,
-    delenTotaal: 'Totaal',
-    delenPerDomein: 'Per domein',
-    delenHint: 'Klik op een balk om te zien welke normen dat deel gebruiken. Op de netwerkkaart lichten ze dan op.',
-    delenAantal: (n: number) => (n === 1 ? '1 norm' : `${n} normen`),
-    delenNorm: 'norm',
-    delenNormen: 'normen',
-    deel: {
-      '3166-1 alpha-2': '3166-1 alpha-2',
-      '3166-1 alpha-3': '3166-1 alpha-3',
-      '3166-1 numeriek': '3166-1 numeriek',
-      '3166-1': '3166-1 (niet gespecificeerd)',
-      '3166-2': '3166-2 (onderverdelingen)',
-      '3166-3': '3166-3 (vervallen)',
-      indirect: 'Indirect, via andere norm',
-      leeg: 'Niet ingevuld',
-    } as Record<DeelId, string>,
-    ingeklapt: 'Ingeklapt',
-    uitgeklapt: 'Alles uitgeklapt',
-    sluiten: 'Sluiten',
-    detailLabel: 'Details van de norm',
-    legFormeel: 'Formele norm',
-    legInformeel: 'Informeel (CEN/TS, NPR, NTA, codelijst, standaard)',
-    legLijn: 'Lijn tussen normen: de buitenste norm verwijst naar of bouwt voort op de binnenste',
-    legIndirect: 'Gebruikt ISO 3166 indirect, via een andere norm',
-    legKopie: 'Herhaald als verwijzing (hoofddomein elders)',
+-- Verwijzingen naar ISO 3166 in de normtekst (per paragraaf)
+create table if not exists public.iso3166_verwijzingen (
+  id                uuid primary key default gen_random_uuid(),
+  norm_id           uuid not null references public.normen(id) on delete cascade,
+  paragraaf_nummer  text not null,
+  paragraaf_titel   text,
+  toelichting       text,
+  volgorde          integer not null default 0,
+  created_at        timestamptz not null default now()
+);
 
-    kaartAria:
-      'Netwerkkaart: ISO 3166 in het midden, daaromheen de domeinen, per domein de normen die ISO 3166 gebruiken, en normen die daarop voortbouwen in het verlengde',
-    domeinAria: (naam: string, aantal: number, actief: boolean) =>
-      `Domein ${naam}, ${aantal} normen. ${actief ? 'Klik om in te klappen.' : 'Klik om de normen te tonen.'}`,
-    kopieAria: ' (verwijzing; hoofddomein elders)',
-    landencodes: 'landencodes',
+-- Wie mag beheren
+create table if not exists public.beheerders (
+  user_id uuid primary key references auth.users(id) on delete cascade
+);
 
-    formeleNorm: 'Formele norm',
-    waaromBeleid: 'Waarom relevant voor beleid',
-    nietBeschreven: 'Nog niet beschreven.',
-    afkorting: 'Afkorting',
-    jaartal: 'Jaartal (editie)',
-    toepassing: 'Toepassing',
-    organisaties: 'Organisaties',
-    domeinen: 'Domeinen',
-    gebruikIso: 'Gebruik van ISO 3166',
-    direct: 'Direct: de norm verwijst zelf naar ISO 3166',
-    indirect: 'Indirect',
-    via: 'via',
-    directeRelaties: 'Directe relaties',
-    geenRelaties: 'Geen directe relaties vastgelegd',
-    technisch: 'Technische details',
-    type: 'Type',
-    gebruiktDeel: 'Gebruikt deel van ISO 3166',
-    verwijzingenIso: 'Verwijzingen naar ISO 3166',
-    waarInNorm: 'Waar in de norm',
-    afwijkingen: 'Afwijkingen van ISO 3166',
-    editie: 'Verwijst naar editie',
-    bron: 'Bron',
-    geenNormen: 'Er zijn nog geen normen gepubliceerd.',
+-- ---------- updated_at automatisch bijwerken ----------
+create or replace function public.zet_updated_at()
+returns trigger language plpgsql as $$
+begin
+  new.updated_at = now();
+  return new;
+end $$;
 
-    niveau: { internationaal: 'Internationaal', europees: 'Europees', nationaal: 'Nationaal' } as Record<Niveau, string>,
-    relatie: {
-      verwijst_naar: 'verwijst naar',
-      neemt_over: 'neemt over (adoptie)',
-      gebaseerd_op: 'is gebaseerd op',
-      vervangt: 'vervangt',
-    } as Record<RelatieType, string>,
-    relatieOmgekeerd: {
-      verwijst_naar: 'wordt gebruikt door',
-      neemt_over: 'wordt overgenomen door',
-      gebaseerd_op: 'is de basis voor',
-      vervangt: 'wordt vervangen door',
-    } as Record<RelatieType, string>,
-    typeUitleg: { 'CEN/TS': 'CEN Technical Specification', NPR: 'Nederlandse Praktijkrichtlijn', NTA: 'Nederlandse Technische Afspraak' } as Partial<Record<NormType, string>>,
-  },
+drop trigger if exists normen_updated_at on public.normen;
+create trigger normen_updated_at before update on public.normen
+for each row execute function public.zet_updated_at();
 
-  en: {
-    siteNaam: 'ISO 3166 Country Codes',
-    menuKaart: 'Network map',
-    menuOver: 'About ISO 3166',
-    hoofdmenu: 'Main menu',
-    taalKeuze: 'Language',
-    beheer: 'Admin',
-    openData: 'Open data',
+-- ---------- Hulpfunctie: is de ingelogde gebruiker beheerder? ----------
+create or replace function public.is_beheerder()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (select 1 from public.beheerders where user_id = auth.uid());
+$$;
 
-    metaTitel: 'ISO 3166 Country Codes – Where is ISO 3166 used?',
-    metaOmschrijving:
-      'Register of international, European and Dutch standards and code lists that use the ISO 3166 country codes.',
-    laadFout: 'The data could not be loaded:',
+grant execute on function public.is_beheerder() to anon, authenticated;
 
-    bovenregel: 'ISO 3166 · country codes in practice',
-    kop: 'Where is ISO 3166 used?',
-    intro:
-      'Country codes may seem like a detail, but payments, travel documents, e-invoicing and base registers all depend on them. This register shows which standards and code lists use ISO 3166, which organisations work with them, and how those standards refer to each other.',
-    cijferNormen: 'standards and code lists',
-    cijferOrganisaties: 'organisations',
-    cijferRelaties: 'direct relations between standards',
-    cijferDomeinen: 'application domains',
+-- ---------- Row Level Security ----------
+alter table public.domeinen      enable row level security;
+alter table public.normen        enable row level security;
+alter table public.norm_domeinen enable row level security;
+alter table public.relaties      enable row level security;
+alter table public.beheerders    enable row level security;
+alter table public.iso3166_verwijzingen enable row level security;
 
-    kaartTitel: 'Network map',
-    filterNiveau: 'Filter by level',
-    filterSoort: 'Filter by kind',
-    alleNiveaus: 'All levels',
-    alleSoorten: 'All kinds',
-    formeleNormen: 'Formal standards',
-    informeel: 'Informal',
-    kaartUitleg:
-      'From ISO 3166 the map branches out to the application domains. Click a domain to see the standards that use ISO 3166 in that domain, and click a standard for details. A standard that refers to another standard sits in line with it.',
-    alleenDomein: 'Expanded domain:',
-    toonAlleDomeinen: 'Expand all domains',
-    allesInklappen: 'Collapse all',
-    weergave: 'Map view',
-    delenKop: 'Which parts of ISO 3166 are used?',
-    delenSub: (n: number) => `${n} standards · a standard can use several parts`,
-    delenTotaal: 'Total',
-    delenPerDomein: 'By domain',
-    delenHint: 'Click a bar to see which standards use that part. They are then highlighted on the network map.',
-    delenAantal: (n: number) => (n === 1 ? '1 standard' : `${n} standards`),
-    delenNorm: 'standard',
-    delenNormen: 'standards',
-    deel: {
-      '3166-1 alpha-2': '3166-1 alpha-2',
-      '3166-1 alpha-3': '3166-1 alpha-3',
-      '3166-1 numeriek': '3166-1 numeric',
-      '3166-1': '3166-1 (unspecified)',
-      '3166-2': '3166-2 (subdivisions)',
-      '3166-3': '3166-3 (withdrawn)',
-      indirect: 'Indirect, through another standard',
-      leeg: 'Not specified',
-    } as Record<DeelId, string>,
-    ingeklapt: 'Collapsed',
-    uitgeklapt: 'All expanded',
-    sluiten: 'Close',
-    detailLabel: 'Standard details',
-    legFormeel: 'Formal standard',
-    legInformeel: 'Informal (CEN/TS, NPR, NTA, code list, standard)',
-    legLijn: 'Line between standards: the outer standard refers to or builds on the inner one',
-    legIndirect: 'Uses ISO 3166 indirectly, through another standard',
-    legKopie: 'Repeated as a reference (main domain elsewhere)',
+-- Verwijzingen: zichtbaar als de norm zichtbaar is; de toelichting alleen voor beheerders
+drop policy if exists "verwijzingen lezen" on public.iso3166_verwijzingen;
+create policy "verwijzingen lezen" on public.iso3166_verwijzingen for select
+  using (exists (select 1 from public.normen n where n.id = norm_id));
+revoke select on public.iso3166_verwijzingen from anon;
+grant select (id, norm_id, paragraaf_nummer, paragraaf_titel, volgorde) on public.iso3166_verwijzingen to anon;
 
-    kaartAria:
-      'Network map: ISO 3166 in the centre, the domains around it, the standards that use ISO 3166 per domain, and standards that build on them further out',
-    domeinAria: (naam: string, aantal: number, actief: boolean) =>
-      `Domain ${naam}, ${aantal} standards. ${actief ? 'Click to collapse.' : 'Click to show the standards.'}`,
-    kopieAria: ' (reference; main domain elsewhere)',
-    landencodes: 'country codes',
+drop policy if exists "verwijzingen beheren" on public.iso3166_verwijzingen;
+create policy "verwijzingen beheren" on public.iso3166_verwijzingen for all to authenticated
+  using (public.is_beheerder()) with check (public.is_beheerder());
 
-    formeleNorm: 'Formal standard',
-    waaromBeleid: 'Why it matters for policy',
-    nietBeschreven: 'Not yet described.',
-    afkorting: 'Abbreviation',
-    jaartal: 'Year (edition)',
-    toepassing: 'Application',
-    organisaties: 'Organisations',
-    domeinen: 'Domains',
-    gebruikIso: 'Use of ISO 3166',
-    direct: 'Direct: the standard itself refers to ISO 3166',
-    indirect: 'Indirect',
-    via: 'through',
-    directeRelaties: 'Direct relations',
-    geenRelaties: 'No direct relations recorded',
-    technisch: 'Technical details',
-    type: 'Type',
-    gebruiktDeel: 'Part of ISO 3166 used',
-    verwijzingenIso: 'References to ISO 3166',
-    waarInNorm: 'Where in the standard',
-    afwijkingen: 'Deviations from ISO 3166',
-    editie: 'Refers to edition',
-    bron: 'Source',
-    geenNormen: 'No standards have been published yet.',
+-- Lezen: iedereen ziet alleen bevestigde normen; beheerders zien alles.
+drop policy if exists "domeinen lezen" on public.domeinen;
+create policy "domeinen lezen" on public.domeinen for select using (true);
 
-    niveau: { internationaal: 'International', europees: 'European', nationaal: 'National' } as Record<Niveau, string>,
-    relatie: {
-      verwijst_naar: 'refers to',
-      neemt_over: 'adopts',
-      gebaseerd_op: 'is based on',
-      vervangt: 'replaces',
-    } as Record<RelatieType, string>,
-    relatieOmgekeerd: {
-      verwijst_naar: 'is used by',
-      neemt_over: 'is adopted by',
-      gebaseerd_op: 'is the basis for',
-      vervangt: 'is replaced by',
-    } as Record<RelatieType, string>,
-    typeUitleg: { 'CEN/TS': 'CEN Technical Specification', NPR: 'Dutch Practice Guideline', NTA: 'Dutch Technical Agreement' } as Partial<Record<NormType, string>>,
-  },
-};
+drop policy if exists "normen lezen" on public.normen;
+create policy "normen lezen" on public.normen for select
+  using (status = 'bevestigd' or public.is_beheerder());
 
-export type Teksten = (typeof TEKSTEN)['nl'];
+drop policy if exists "norm_domeinen lezen" on public.norm_domeinen;
+create policy "norm_domeinen lezen" on public.norm_domeinen for select using (true);
+
+drop policy if exists "relaties lezen" on public.relaties;
+create policy "relaties lezen" on public.relaties for select
+  using (status = 'bevestigd' or public.is_beheerder());
+
+drop policy if exists "beheerders eigen rij" on public.beheerders;
+create policy "beheerders eigen rij" on public.beheerders for select
+  using (user_id = auth.uid());
+
+-- Schrijven: alleen beheerders
+drop policy if exists "domeinen beheren" on public.domeinen;
+create policy "domeinen beheren" on public.domeinen for all to authenticated
+  using (public.is_beheerder()) with check (public.is_beheerder());
+
+drop policy if exists "normen beheren" on public.normen;
+create policy "normen beheren" on public.normen for all to authenticated
+  using (public.is_beheerder()) with check (public.is_beheerder());
+
+drop policy if exists "norm_domeinen beheren" on public.norm_domeinen;
+create policy "norm_domeinen beheren" on public.norm_domeinen for all to authenticated
+  using (public.is_beheerder()) with check (public.is_beheerder());
+
+drop policy if exists "relaties beheren" on public.relaties;
+create policy "relaties beheren" on public.relaties for all to authenticated
+  using (public.is_beheerder()) with check (public.is_beheerder());
