@@ -226,3 +226,39 @@ legend { font-size: 14px; font-weight: 600; padding: 0 6px; }
   @keyframes lade-op { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 }
 @media (prefers-reduced-motion: reduce) { .detail-lade { animation: none; } }
+
+/* ---------- Uitklappen: schakelaar, focus-chip, plus/min op domeinen, animatie ---------- */
+.weergave-keuze { display: inline-flex; padding: 3px; gap: 2px; background: var(--achtergrond); border: 1px solid var(--rand); border-radius: 999px; }
+.weergave-keuze button {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 16px; border: none; border-radius: 999px;
+  background: transparent; color: var(--tekst-2); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: background 0.15s, color 0.15s;
+}
+.weergave-keuze button:hover:not([aria-pressed='true']) { color: var(--inkt); background: rgba(22, 32, 42, 0.05); }
+.weergave-keuze button[aria-pressed='true'] { background: var(--inkt); color: #fff; box-shadow: 0 1px 3px rgba(22, 32, 42, 0.2); }
+
+.focus-chip-rij { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; font-size: 14px; color: var(--tekst-3); }
+.focus-chip {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 12px 0 14px; border-radius: 999px;
+  border: 1px solid var(--inkt); background: var(--inkt); color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.focus-chip:hover { background: #2a3744; }
+
+.domein-teken {
+  position: absolute; top: -9px; left: 10px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center;
+  border-radius: 50%; background: #fff; border: 1.5px solid var(--lijn); color: var(--inkt); font-size: 14px; font-weight: 700; line-height: 1;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+.domein-knoop:hover .domein-teken { border-color: var(--inkt); }
+.domein-knoop[aria-pressed='true'] .domein-teken { background: #fff; border-color: var(--inkt); }
+.domein-knoop { transition: opacity 0.25s, border-color 0.2s, box-shadow 0.2s, transform 0.25s, left 0.35s ease, top 0.35s ease; }
+.domein-knoop:hover { box-shadow: 0 3px 10px rgba(22, 32, 42, 0.12); }
+.web-midden { transition: top 0.35s ease; }
+
+.knoop { animation: knoop-in 0.3s ease-out both; transition: opacity 0.2s, left 0.35s ease, top 0.35s ease; }
+.tak { animation: tak-in 0.35s ease-out both; }
+@keyframes knoop-in { from { opacity: 0; transform: translate(-50%, calc(-0.7cqw - 2px)) scale(0.6); } }
+@keyframes tak-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .knoop, .tak { animation: none; }
+  .knoop, .domein-knoop, .web-midden { transition: none; }
+}
