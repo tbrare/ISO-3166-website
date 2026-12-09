@@ -21,6 +21,10 @@ const DOMEIN_TUSSENRUIMTE = 12;
 /** Ruimte tussen de buitenrand van een domeinlabel en de eerste normen, en de stap per volgende ring. */
 const RUIMTE_NORM = 90;
 const STAP = 100;
+/** Lijstweergave: afstand tot de verzamellijn, inspringing per niveau en rijhoogte */
+const LIJST_BUS = 26;
+const LIJST_INSPRING = 26;
+const LIJST_RIJ = 34;
 
 /** Maten van een normlabel (moeten overeenkomen met globals.css). */
 const STIP = 17; // 1.4cqw
@@ -58,6 +62,8 @@ export interface Knoop {
   takDomein: string;
   x: number;
   y: number;
+  /** Lijstweergave (uitgeklapt domein): label rechts of links van de stip */
+  rij?: 'rechts' | 'links';
 }
 
 interface Doos {
@@ -333,6 +339,39 @@ export function berekenWeb(domeinen: Domein[], normen: Norm[], relaties: Relatie
     return { voor: verschil(vorige, g.hoek) / 2, na: verschil(g.hoek, volgende) / 2 };
   });
 
+  /*
+   * Compacte, geblokte lijst voor één uitgeklapt domein: aan de buitenkant van het domeinlabel
+   * loopt een verticale verzamellijn, met haaks daarop de normen onder elkaar (laagste nummer
+   * bovenaan). Normen die op een andere norm voortbouwen, staan ingesprongen eronder.
+   */
+  const lijstPaden = new Map<string, { wortel?: { randX: number; busX: number }; ouder?: string }>();
+  const plaatsLijst = (wortels: Kind[], domeinId: string, punt: Punt) => {
+    const zijde = punt.x >= CX - 1 ? 1 : -1;
+    const randX = punt.x + (zijde * DOMEIN_B) / 2;
+    const busX = randX + zijde * LIJST_BUS;
+    const rijen: { kind: Kind; diepte: number; ouder: string | null }[] = [];
+    const loop = (groep: Kind[], diepte: number, ouder: string | null) => {
+      for (const kind of groep) {
+        rijen.push({ kind, diepte, ouder });
+        if (!kind.kopie) loop(kinderen.get(kind.norm.id) ?? [], diepte + 1, kind.norm.id);
+      }
+    };
+    loop(wortels, 0, null);
+    const n = rijen.length;
+    // Bovenste helft: lijst groeit omhoog; onderste helft: omlaag; zijkanten: gecentreerd
+    const dy = punt.y - CY;
+    const blokHoogte = (n - 1) * LIJST_RIJ;
+    const eersteY =
+      dy < -DOMEIN_H ? punt.y - blokHoogte : dy > DOMEIN_H ? punt.y : punt.y - blokHoogte / 2;
+    rijen.forEach((r, i) => {
+      const x = busX + zijde * (LIJST_INSPRING * (r.diepte + 1));
+      const y = eersteY + i * LIJST_RIJ;
+      const sleutel = r.kind.kopie ? `${r.kind.norm.id}@${r.ouder}` : r.kind.norm.id;
+      knopen.push({ sleutel, normId: r.kind.norm.id, kopie: r.kind.kopie, takDomein: domeinId, x, y, rij: zijde > 0 ? 'rechts' : 'links' });
+      lijstPaden.set(sleutel, r.ouder ? { ouder: r.ouder } : { wortel: { randX, busX } });
+    });
+  };
+
   geometrie.forEach(({ d, hoek, totRand, afstand, punt }, index) => {
     const wortels = normen
       .filter((n) => n.hoofddomein_id === d.id && !boomOuder.has(n.id))
@@ -341,17 +380,15 @@ export function berekenWeb(domeinen: Domein[], normen: Norm[], relaties: Relatie
     domeinKnopen.push({ id: d.id, naam: d.naam, punt, aantal: normen.filter((n) => n.hoofddomein_id === d.id).length });
     vasteDozen.push({ id: `#${d.id}`, x: punt.x, y: punt.y, b: DOMEIN_B, h: DOMEIN_H + 10, boven: DOMEIN_H / 2 + 10, vast: true });
     if (uitklap !== 'alle' && uitklap !== d.id) return;
-    // Waaier binnen de eigen ruimte; één uitgeklapt domein krijgt meer (maar blijft binnen de buren)
-    const factor = uitklap === d.id ? 1.4 : 0.86;
-    const voor = Math.min(ruimte[index].voor * factor, Math.PI * 0.45);
-    const na = Math.min(ruimte[index].na * factor, Math.PI * 0.45);
-    const bruikbaar = voor + na;
-    let straal = afstand + totRand + RUIMTE_NORM;
     if (uitklap === d.id) {
-      // Verder naar buiten zodat elke norm genoeg ruimte op de boog heeft
-      const bladenTotaal = wortels.reduce((som, k) => som + bladen(k), 0);
-      straal = Math.max(straal, (bladenTotaal * 95) / bruikbaar);
+      plaatsLijst(wortels, d.id, punt);
+      return;
     }
+    // Waaier binnen de eigen ruimte
+    const voor = Math.min(ruimte[index].voor * 0.86, Math.PI * 0.45);
+    const na = Math.min(ruimte[index].na * 0.86, Math.PI * 0.45);
+    const bruikbaar = voor + na;
+    const straal = afstand + totRand + RUIMTE_NORM;
     // Richting op het scherm: bovenaan/onderaan van links naar rechts, aan de zijkanten van boven naar onder
     const s = Math.sin(hoek);
     const richting = Math.abs(s) > 0.3 ? -s : Math.cos(hoek);
@@ -359,7 +396,12 @@ export function berekenWeb(domeinen: Domein[], normen: Norm[], relaties: Relatie
   });
 
   // Overlap wegwerken
-  const normDozen: Doos[] = knopen.map((k) => ({ id: k.sleutel, x: k.x, y: k.y, vast: false, ...labelMaat(perId.get(k.normId)!) }));
+  // (De lijst van een uitgeklapt domein staat al zonder overlap en wordt niet geschoven)
+  const normDozen: Doos[] = knopen.map((k) =>
+    k.rij
+      ? { id: k.sleutel, x: k.x, y: k.y, vast: true, b: 1, h: LIJST_RIJ, boven: LIJST_RIJ / 2 }
+      : { id: k.sleutel, x: k.x, y: k.y, vast: false, ...labelMaat(perId.get(k.normId)!) }
+  );
   spreid([...vasteDozen, ...normDozen]);
 
   // Hoogte laten meegroeien met de inhoud en alles naar boven schuiven
@@ -382,6 +424,18 @@ export function berekenWeb(domeinen: Domein[], normen: Norm[], relaties: Relatie
   // Lijnen tekenen vanaf de definitieve posities
   const takken: Tak[] = [];
   for (const k of knopen) {
+    const lp = lijstPaden.get(k.sleutel);
+    if (lp) {
+      // Geblokte lijn: haaks naar de verzamellijn, langs de lijn, haaks naar de norm
+      if (lp.wortel) {
+        const v = domeinPunt.get(k.takDomein)!;
+        takken.push({ id: `l-${k.sleutel}`, sleutel: k.sleutel, normId: k.normId, soort: 'domein', kopie: k.kopie, d: `M ${f(lp.wortel.randX)} ${f(v.y)} H ${f(lp.wortel.busX)} V ${f(k.y)} H ${f(k.x)}` });
+      } else if (lp.ouder) {
+        const v = posities.get(lp.ouder);
+        if (v) takken.push({ id: `l-${k.sleutel}`, sleutel: k.sleutel, normId: k.normId, soort: 'norm', kopie: k.kopie, d: `M ${f(v.x)} ${f(v.y)} V ${f(k.y)} H ${f(k.x)}` });
+      }
+      continue;
+    }
     const h = ophanging.get(k.sleutel);
     if (!h) continue;
     if (h.domein) {
