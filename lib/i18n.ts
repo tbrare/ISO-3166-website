@@ -68,7 +68,7 @@ export const TEKSTEN = {
     sluiten: 'Sluiten',
     detailLabel: 'Details van de norm',
     legFormeel: 'Formele norm',
-    legInformeel: 'Informeel (NPR, NTA, codelijst, standaard)',
+    legInformeel: 'Informeel (CEN/TS, NPR, NTA, codelijst, standaard)',
     legLijn: 'Lijn tussen normen: de buitenste norm verwijst naar of bouwt voort op de binnenste',
     legIndirect: 'Gebruikt ISO 3166 indirect, via een andere norm',
     legKopie: 'Herhaald als verwijzing (hoofddomein elders)',
@@ -117,7 +117,7 @@ export const TEKSTEN = {
       gebaseerd_op: 'is de basis voor',
       vervangt: 'wordt vervangen door',
     } as Record<RelatieType, string>,
-    typeUitleg: { NPR: 'Nederlandse Praktijkrichtlijn', NTA: 'Nederlandse Technische Afspraak' } as Partial<Record<NormType, string>>,
+    typeUitleg: { 'CEN/TS': 'CEN Technical Specification', NPR: 'Nederlandse Praktijkrichtlijn', NTA: 'Nederlandse Technische Afspraak' } as Partial<Record<NormType, string>>,
   },
 
   en: {
@@ -179,7 +179,7 @@ export const TEKSTEN = {
     sluiten: 'Close',
     detailLabel: 'Standard details',
     legFormeel: 'Formal standard',
-    legInformeel: 'Informal (NPR, NTA, code list, standard)',
+    legInformeel: 'Informal (CEN/TS, NPR, NTA, code list, standard)',
     legLijn: 'Line between standards: the outer standard refers to or builds on the inner one',
     legIndirect: 'Uses ISO 3166 indirectly, through another standard',
     legKopie: 'Repeated as a reference (main domain elsewhere)',
@@ -228,7 +228,7 @@ export const TEKSTEN = {
       gebaseerd_op: 'is the basis for',
       vervangt: 'is replaced by',
     } as Record<RelatieType, string>,
-    typeUitleg: { NPR: 'Dutch Practice Guideline', NTA: 'Dutch Technical Agreement' } as Partial<Record<NormType, string>>,
+    typeUitleg: { 'CEN/TS': 'CEN Technical Specification', NPR: 'Dutch Practice Guideline', NTA: 'Dutch Technical Agreement' } as Partial<Record<NormType, string>>,
   },
 };
 
