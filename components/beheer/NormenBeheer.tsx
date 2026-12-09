@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { maakBrowserClient } from '@/lib/supabase/client';
 import {
   FORMELE_TYPES,
+  ISO3166_DEEL_LABEL,
   ISO3166_DELEN,
   NIVEAU_LABEL,
   NIVEAUS,
@@ -405,7 +406,7 @@ export default function NormenBeheer({ domeinen, normen, relaties }: Props) {
                 {ISO3166_DELEN.map((d) => (
                   <label key={d}>
                     <input type="checkbox" checked={f.iso3166_delen.includes(d)} onChange={() => zet('iso3166_delen', wissel(f.iso3166_delen, d))} />
-                    <span className="mono">{d}</span>
+                    <span className="mono">{ISO3166_DEEL_LABEL[d] ?? d}</span>
                   </label>
                 ))}
               </div>
