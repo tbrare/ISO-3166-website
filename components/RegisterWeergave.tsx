@@ -39,7 +39,6 @@ export default function RegisterWeergave({ domeinen, normen, relaties, taal }: P
       .join(', ') || '—';
 
 
-  const organisaties = new Set(normen.flatMap((n) => n.organisaties.map((o) => o.trim()).filter(Boolean)));
   const huidig = geselecteerd ? perId[geselecteerd] : undefined;
   const huidigeRelaties = huidig
     ? relaties
@@ -60,12 +59,6 @@ export default function RegisterWeergave({ domeinen, normen, relaties, taal }: P
         <p className="bovenregel">{t.bovenregel}</p>
         <h1>{t.kop}</h1>
         <p className="lead">{t.intro}</p>
-        <div className="cijfers">
-          <div className="cijfer"><b>{normen.length}</b><span>{t.cijferNormen}</span></div>
-          <div className="cijfer"><b>{organisaties.size}</b><span>{t.cijferOrganisaties}</span></div>
-          <div className="cijfer"><b>{relaties.length}</b><span>{t.cijferRelaties}</span></div>
-          <div className="cijfer"><b>{domeinen.filter((d) => normen.some((n) => n.hoofddomein_id === d.id)).length}</b><span>{t.cijferDomeinen}</span></div>
-        </div>
       </section>
 
       <section id="web" className="sectie web-rij">
