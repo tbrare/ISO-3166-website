@@ -1,4 +1,5 @@
 import type { Niveau, NormType, RelatieType } from './types';
+import type { DeelId } from './iso3166-delen';
 
 export type Taal = 'nl' | 'en';
 export const TALEN: Taal[] = ['nl', 'en'];
@@ -44,6 +45,23 @@ export const TEKSTEN = {
     toonAlleDomeinen: 'Alle domeinen uitklappen',
     allesInklappen: 'Alles inklappen',
     weergave: 'Weergave van de kaart',
+    delenKop: 'Welke delen van ISO 3166 worden gebruikt?',
+    delenSub: (n: number) => `${n} normen · een norm kan meerdere delen gebruiken`,
+    delenTotaal: 'Totaal',
+    delenPerDomein: 'Per domein',
+    delenHint: 'Klik op een balk om te zien welke normen dat deel gebruiken. Op de netwerkkaart lichten ze dan op.',
+    delenAantal: (n: number) => (n === 1 ? '1 norm' : `${n} normen`),
+    delenNorm: 'norm',
+    delenNormen: 'normen',
+    deel: {
+      '3166-1 alpha-2': '3166-1 alpha-2',
+      '3166-1 alpha-3': '3166-1 alpha-3',
+      '3166-1 numeriek': '3166-1 numeriek',
+      '3166-2': '3166-2 (onderverdelingen)',
+      '3166-3': '3166-3 (vervallen)',
+      indirect: 'Indirect, via andere norm',
+      leeg: 'Niet ingevuld',
+    } as Record<DeelId, string>,
     ingeklapt: 'Ingeklapt',
     uitgeklapt: 'Alles uitgeklapt',
     sluiten: 'Sluiten',
@@ -137,6 +155,23 @@ export const TEKSTEN = {
     toonAlleDomeinen: 'Expand all domains',
     allesInklappen: 'Collapse all',
     weergave: 'Map view',
+    delenKop: 'Which parts of ISO 3166 are used?',
+    delenSub: (n: number) => `${n} standards · a standard can use several parts`,
+    delenTotaal: 'Total',
+    delenPerDomein: 'By domain',
+    delenHint: 'Click a bar to see which standards use that part. They are then highlighted on the network map.',
+    delenAantal: (n: number) => (n === 1 ? '1 standard' : `${n} standards`),
+    delenNorm: 'standard',
+    delenNormen: 'standards',
+    deel: {
+      '3166-1 alpha-2': '3166-1 alpha-2',
+      '3166-1 alpha-3': '3166-1 alpha-3',
+      '3166-1 numeriek': '3166-1 numeric',
+      '3166-2': '3166-2 (subdivisions)',
+      '3166-3': '3166-3 (withdrawn)',
+      indirect: 'Indirect, through another standard',
+      leeg: 'Not specified',
+    } as Record<DeelId, string>,
     ingeklapt: 'Collapsed',
     uitgeklapt: 'All expanded',
     sluiten: 'Close',
