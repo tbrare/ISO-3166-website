@@ -89,17 +89,23 @@ export default function RegisterWeergave({ domeinen, normen, relaties, taal }: P
         <div className="kaart web-kaart">
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
             <h2 style={{ margin: 0, fontSize: 22 }}>{t.kaartTitel}</h2>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-              {uitklap !== 'alle' && (
-                <button type="button" className="knop klein" style={{ minHeight: 44 }} onClick={() => setUitklap('alle')}>
-                  {t.toonAlleDomeinen}
-                </button>
-              )}
-              {uitklap !== null && (
-                <button type="button" className="knop klein" style={{ minHeight: 44 }} onClick={() => setUitklap(null)}>
-                  {t.allesInklappen}
-                </button>
-              )}
+            <div className="weergave-keuze" role="group" aria-label={t.weergave}>
+              <button type="button" aria-pressed={uitklap !== 'alle'} onClick={() => setUitklap(null)}>
+                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8">
+                  <circle cx="8" cy="8" r="2.2" />
+                  <circle cx="8" cy="2" r="1.3" />
+                  <circle cx="13.2" cy="11" r="1.3" />
+                  <circle cx="2.8" cy="11" r="1.3" />
+                </svg>
+                {t.ingeklapt}
+              </button>
+              <button type="button" aria-pressed={uitklap === 'alle'} onClick={() => setUitklap('alle')}>
+                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5">
+                  <circle cx="8" cy="8" r="2" />
+                  <path d="M8 6V2.5M8 10v3.5M6 8H2.5M10 8h3.5M6.6 6.6 4 4M9.4 6.6 12 4M6.6 9.4 4 12M9.4 9.4 12 12" />
+                </svg>
+                {t.uitgeklapt}
+              </button>
             </div>
           </div>
           <div className="filters">
@@ -131,9 +137,15 @@ export default function RegisterWeergave({ domeinen, normen, relaties, taal }: P
             teksten={t}
           />
           {gefocust && (
-            <p style={{ margin: '8px 0 0', fontSize: 14 }}>
-              {t.alleenDomein} <b>{domeinNaam[gefocust]}</b>
-            </p>
+            <div className="focus-chip-rij">
+              <span>{t.alleenDomein}</span>
+              <button type="button" className="focus-chip" onClick={() => setUitklap(null)} aria-label={`${domeinNaam[gefocust]} – ${t.allesInklappen}`}>
+                {domeinNaam[gefocust]}
+                <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                  <path d="M3 3l6 6M9 3l-6 6" />
+                </svg>
+              </button>
+            </div>
           )}
           {normen.length === 0 && <p>{t.geenNormen}</p>}
           <div className="legenda">
