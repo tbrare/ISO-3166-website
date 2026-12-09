@@ -279,3 +279,37 @@ legend { font-size: 14px; font-weight: 600; padding: 0 6px; }
 .knoop.rij .knoop-sub { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; overflow: hidden; max-width: 15cqw; background: transparent; box-shadow: none; padding: 0; text-align: left; }
 .knoop.rij.links .knoop-sub { text-align: right; }
 .knoop.rij:hover .knoop-sub, .knoop.rij:focus-visible .knoop-sub, .knoop.rij[aria-pressed='true'] .knoop-sub { display: -webkit-box; background: transparent; box-shadow: none; padding: 0; }
+
+/* ---------- Overzicht: welke delen van ISO 3166 worden gebruikt ---------- */
+.delen { flex: 1 1 100%; min-width: 0; }
+.delen-kop { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+.delen-kop h2 { margin: 0; font-size: 20px; }
+.delen-sub { margin: 4px 0 0; font-size: 14px; color: var(--tekst-3); }
+.delen-lijst { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.delen-rij {
+  display: grid; grid-template-columns: minmax(150px, 260px) minmax(0, 1fr) 84px; align-items: center; gap: 16px; width: 100%;
+  min-height: 44px; padding: 6px 10px; border: none; border-radius: 8px; background: transparent; color: var(--inkt); font: inherit; font-size: 15px; text-align: left; cursor: pointer;
+}
+.delen-rij:hover:not(.statisch) { background: rgba(22, 32, 42, 0.05); }
+.delen-rij[aria-pressed='true'] { background: rgba(22, 32, 42, 0.09); }
+.delen-rij.statisch { cursor: default; }
+.delen-naam { display: flex; align-items: baseline; gap: 8px; font-weight: 600; }
+.delen-voorbeeld { font-size: 13px; font-weight: 400; color: var(--tekst-3); font-variant-numeric: tabular-nums; }
+.delen-spoor { height: 14px; border-radius: 4px; background: #eef0f3; overflow: hidden; }
+.delen-spoor.gestapeld { display: flex; gap: 2px; background: transparent; }
+.delen-spoor.gestapeld span { display: block; height: 100%; }
+.delen-spoor.gestapeld span:first-child { border-radius: 4px 0 0 4px; }
+.delen-spoor.gestapeld span:last-child { border-radius: 0 4px 4px 0; }
+.delen-balk { display: block; height: 100%; border-radius: 4px; transition: width 0.3s ease; }
+.delen-getal { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.delen-getal span { font-size: 13px; font-weight: 400; color: var(--tekst-3); margin-left: 4px; }
+.delen-detail { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--rand-licht); font-size: 14px; color: var(--tekst-3); }
+.delen-detail p { margin: 0; }
+.delen-detail-kop { color: var(--inkt); font-weight: 600; margin-bottom: 10px !important; }
+.delen-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.delen-chip { min-height: 32px; padding: 0 12px; border: 1px solid var(--rand); border-radius: 999px; background: #fff; color: var(--inkt); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.delen-chip:hover { border-color: var(--invoer-rand); }
+@media (max-width: 640px) {
+  .delen-rij { grid-template-columns: minmax(0, 1fr) 64px; gap: 4px 12px; }
+  .delen-rij .delen-spoor { grid-column: 1 / -1; grid-row: 2; }
+}
