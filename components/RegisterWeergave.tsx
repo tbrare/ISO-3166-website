@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Spinnenweb from './Spinnenweb';
 import DelenOverzicht from './DelenOverzicht';
+import ExportKnop from './ExportKnop';
 import { delenVan, type DeelId } from '@/lib/iso3166-delen';
 import { NIVEAU_KLEUR } from '@/lib/labels';
 import { TEKSTEN, type Taal } from '@/lib/i18n';
@@ -27,6 +28,7 @@ export default function RegisterWeergave({ domeinen, normen, relaties, taal }: P
   /** null = alleen domeinen, 'alle' = alles uitgeklapt, anders het id van het uitgeklapte domein */
   const [uitklap, setUitklap] = useState<string | null>(null);
   const ladeRef = useRef<HTMLElement>(null);
+  const kaartRef = useRef<HTMLDivElement>(null);
 
   const domeinNaam = useMemo(() => Object.fromEntries(domeinen.map((d) => [d.id, d.naam])), [domeinen]);
   const perId = useMemo(() => Object.fromEntries(normen.map((n) => [n.id, n])), [normen]);
@@ -91,10 +93,12 @@ export default function RegisterWeergave({ domeinen, normen, relaties, taal }: P
       </section>
 
       <section id="web" className={huidig ? 'sectie web-rij lade-open' : 'sectie web-rij'}>
-        <div className="kaart web-kaart">
+        <div className="kaart web-kaart" ref={kaartRef}>
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
             <h2 style={{ margin: 0, fontSize: 22 }}>{t.kaartTitel}</h2>
-            <div className="weergave-keuze" role="group" aria-label={t.weergave}>
+            <div className="kaart-acties">
+            <ExportKnop doel={kaartRef} teksten={t} />
+            <div className="weergave-keuze niet-exporteren" role="group" aria-label={t.weergave}>
               <button type="button" aria-pressed={uitklap !== 'alle'} onClick={() => setUitklap(null)}>
                 <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8">
                   <circle cx="8" cy="8" r="2.2" />
@@ -112,8 +116,9 @@ export default function RegisterWeergave({ domeinen, normen, relaties, taal }: P
                 {t.uitgeklapt}
               </button>
             </div>
+            </div>
           </div>
-          <div className="filters">
+          <div className="filters niet-exporteren">
             <div className="chipgroep" role="group" aria-label={t.filterNiveau}>
               {(['alle', 'internationaal', 'europees', 'nationaal'] as NiveauFilter[]).map((k) => (
                 <button key={k} type="button" className="chip" aria-pressed={niveau === k} onClick={() => setNiveau(k)}>
@@ -129,7 +134,7 @@ export default function RegisterWeergave({ domeinen, normen, relaties, taal }: P
               ))}
             </div>
           </div>
-          <p style={{ margin: '8px 0 0', fontSize: 14, color: 'var(--tekst-3)' }}>{t.kaartUitleg}</p>
+          <p className="niet-exporteren" style={{ margin: '8px 0 0', fontSize: 14, color: 'var(--tekst-3)' }}>{t.kaartUitleg}</p>
           <Spinnenweb
             domeinen={domeinen}
             normen={normen}
@@ -163,6 +168,8 @@ export default function RegisterWeergave({ domeinen, normen, relaties, taal }: P
             <span><i style={{ border: '3px dashed #4B5563' }} />{t.legIndirect}</span>
             <span><b className="mono" style={{ fontSize: 11, outline: '1px dashed #8A94A3', outlineOffset: 1, padding: '0 4px' }}>CODE</b>{t.legKopie}</span>
           </div>
+          {/* Alleen zichtbaar in een download: bron en datum (tekst wordt bij het exporteren ingevuld) */}
+          <p className="alleen-export" aria-hidden="true" />
         </div>
 
         <DelenOverzicht
