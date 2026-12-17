@@ -313,3 +313,22 @@ legend { font-size: 14px; font-weight: 600; padding: 0 6px; }
   .delen-rij { grid-template-columns: minmax(0, 1fr) 64px; gap: 4px 12px; }
   .delen-rij .delen-spoor { grid-column: 1 / -1; grid-row: 2; }
 }
+
+/* ---------- Downloaden als afbeelding of PDF ---------- */
+.kaart-acties { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.export { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.export-knoppen { display: inline-flex; align-items: center; border: 1px solid var(--rand); border-radius: 999px; overflow: hidden; background: #fff; }
+.export-label { display: inline-flex; align-items: center; gap: 6px; padding: 0 12px 0 14px; font-size: 14px; font-weight: 600; color: var(--tekst-3); }
+.export-knoppen button {
+  min-height: 40px; padding: 0 14px; border: none; border-left: 1px solid var(--rand); background: transparent;
+  color: var(--inkt); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.export-knoppen button:hover:not(:disabled) { background: rgba(22, 32, 42, 0.05); }
+.export-knoppen button:disabled { color: var(--tekst-3); cursor: progress; }
+.export-fout { margin: 0; font-size: 13px; color: #92400e; }
+.alleen-export { display: none; }
+
+/* Tijdens het vastleggen: geen bediening, wel de bron, geen animaties */
+.bezig-met-export .niet-exporteren { display: none !important; }
+.bezig-met-export .alleen-export { display: block; margin: 16px 0 0; padding-top: 10px; border-top: 1px solid var(--rand-licht); font-size: 13px; color: var(--tekst-3); }
+.bezig-met-export, .bezig-met-export * { animation: none !important; transition: none !important; }
